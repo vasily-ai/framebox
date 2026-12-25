@@ -1,48 +1,49 @@
+<div align="center">
+
 # framebox
 
-A lightweight, local browser video player for timestamped review notes and relative bounding-box annotations — exported cleanly to Markdown (`.md`).
+**Point at the frame. Draw a box. Ship the `.md`.**
 
-No build step, no dependencies, no backend, no uploads. Open `index.html` (or host it on GitHub Pages), drop in a video, leave timestamped notes with optional boxes, and export a `.review.md` for your editor or AI agent.
+A tiny, zero-dependency browser player for timestamped video review notes and relative bounding boxes — built because alt-tabbing between VLC and chat gets old fast.
 
-## Features
+<p>
+  <a href="https://vasily-ai.github.io/framebox/">
+    <img src="https://img.shields.io/badge/Try_it_now-%E2%96%B6_Live_Demo-ff6b4a?style=for-the-badge" alt="Try it now — Live Demo" />
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/license-MIT-1b1f28?style=for-the-badge" alt="MIT License" />
+  </a>
+  <img src="https://img.shields.io/badge/deps-zero-1b1f28?style=for-the-badge" alt="Zero dependencies" />
+  <img src="https://img.shields.io/badge/uploads-never-1b1f28?style=for-the-badge" alt="No uploads" />
+</p>
 
-- **Local-first & offline:** Videos stay in your browser via `URL.createObjectURL`. Notes auto-save in `localStorage` per video file (`name + size + duration`) and restore when you reopen the same file.
-- **Button-first controls:**
-  - Play / Pause button (plus instant `Space` play/pause anywhere outside text inputs)
-  - Frame-by-frame stepping (`−10`, `−1 frame`, `+1 frame`, `+10`)
-  - FPS selector (`23.976` / `24` / `25` / `29.97` / `30` / `50` / `60`) with optional stream FPS estimation via `requestVideoFrameCallback`
-  - Volume slider & mute toggle
-  - Playback speed from `0.5×` to `3.0×` (preset chips + slider)
-- **Timestamp + bounding-box notes:**
-  - While paused, drag directly on the video frame to draw a bounding box (or use the **Draw box** button).
-  - Relative coordinates are computed strictly against the rendered video frame (excluding letterbox/pillarbox bars), so coordinates remain accurate at any window size.
-  - Saved boxes display during `[timestamp, timestamp + 2s]`.
-  - Submit comments with the button or `Shift+Enter` (`Cmd+Enter` / `Ctrl+Enter` also works; plain `Enter` inserts a newline).
-  - Magnetic marker dots above the timeline let you jump straight to any note.
-  - Latest notes appear at the top of the sidebar; `#1..#N` numbering and exported `.md` stay in video order.
-- **Markdown export:**
-  - **Preview**, **Copy `.md`**, and **Download `.md`** (`<video>.review.md`).
-  - Coordinate format options: `0–1 + % + px`, `0–1` only, `%` only, or `0–1 + %`.
-- **Bilingual UI:** Instant `RU · EN` toggle in the top bar.
+**[▶ Open framebox in your browser →](https://vasily-ai.github.io/framebox/)** · no install, no account, videos never leave your machine
 
-## Quick Start
+</div>
 
-1. Clone or download this repository:
-   ```bash
-   git clone https://github.com/<your-username>/framebox.git
-   cd framebox
-   ```
-2. Open `index.html` directly in Chrome, Safari, Firefox, or Edge.
-3. Drag & drop a video file (or click **Open video**).
+![framebox — local video review player with timestamped notes and bounding boxes](docs/screenshot.png)
 
-Optional local server:
-```bash
-python3 -m http.server 8000
-```
+---
 
-## Relative Coordinate Format
+## Why this exists
 
-Each bounding box is stored relative to the top-left corner of the video frame itself (`[0, 1]`):
+Sending edits to a video editor or an AI agent usually looks like: pause in VLC → eyeball the timestamp → copy it into chat → try to explain *"that weird flicker in the top-left corner, no the other corner"*.
+
+**framebox** shrinks that loop to one tab: drop a local file in, leave notes with optional boxes right on the frame, and export a clean `<video>.review.md` ready to paste or attach.
+
+## 🎛 What you get
+
+- **100% local & offline** — videos open via `URL.createObjectURL` and never leave your browser. Notes auto-save in `localStorage` per file (`name + size + duration`), so reopening the same video brings them right back.
+- **Button-first playback** — Play/Pause (plus `Space` anywhere outside text inputs), frame stepping (`−10`, `−1 frame`, `+1 frame`, `+10`), FPS selector (`23.976`–`60`) with optional stream estimation via `requestVideoFrameCallback`, volume & mute, and `0.5×–3.0×` speed (chips + slider).
+- **Timestamp + bounding-box notes** — pause and drag straight over the frame (or click **Draw box**). Coords are normalized strictly against the rendered video frame — letterbox/pillarbox bars are ignored, so values stay exact at any window size.
+- **Built for fast review loops** — saved boxes show up across `[timestamp, timestamp + 2s]`, magnetic dots on the timeline jump straight to any note, newest notes sit at the top of the sidebar while `#1..#N` and exported `.md` stay in video order.
+- **Clean `.md` export** — Preview, Copy `.md`, or Download `<video>.review.md`. Pick your coordinate format: `0–1 + % + px`, `0–1`, `%`, or `0–1 + %`.
+- **Keyboard where it helps** — `Shift+Enter` (or `Cmd/Ctrl+Enter`) submits a note; plain `Enter` adds a newline.
+- **Bilingual UI** — one-click `RU · EN` switch in the top bar.
+
+## 📐 Coordinate format
+
+Every box is stored relative to the top-left corner of the video frame itself (`[0, 1]`):
 
 ```text
 x: left edge   (0 = left, 1 = right)
@@ -51,7 +52,7 @@ w: width       (fraction of video frame width)
 h: height      (fraction of video frame height)
 ```
 
-Example exported Markdown:
+Example `.review.md` output:
 
 ```markdown
 ## 1. `[00:12.400]`
@@ -61,33 +62,51 @@ Example exported Markdown:
 - **Region (px @ 1920x1080):** `x=350, y=135, w=653, h=448`
 ```
 
-## Supported Formats
+## Run it your way
 
-Framebox uses the browser's built-in video decoder (hardware-accelerated on Apple Silicon Macs):
+**Fastest:** open the [live demo](https://vasily-ai.github.io/framebox/) — everything runs client-side.
 
-- **MP4 (H.264 / HEVC)** — well supported (Safari handles HEVC/MOV especially well on macOS)
-- **MOV / M4V** — great on Safari; codec-dependent on Chrome
-- **WebM (VP8/VP9/AV1)** — great on Chrome & Firefox
-- **MKV / AVI** — not natively supported by most browsers (remux first: `ffmpeg -i input.mkv -c copy output.mp4`)
+**Locally (`file://`):**
 
-> **Note on FPS:** HTML5 `<video>` does not expose exact container frame rate. Select the matching FPS manually or play a second of video to let Framebox estimate it automatically.
+```bash
+git clone https://github.com/vasily-ai/framebox.git
+cd framebox
+# open index.html in Chrome, Safari, Firefox, or Edge
+```
 
-## Hosting on GitHub Pages
+Or serve it if you prefer localhost:
 
-Since there is no build step or backend, you can host Framebox for free in two clicks:
+```bash
+python3 -m http.server 8000
+```
 
-1. Push this repo to GitHub.
-2. Go to **Settings → Pages → Build and deployment → Source: Deploy from a branch → `main` / `(root)` → Save**.
+## 🎞 Supported formats
 
-Videos remain strictly local in each visitor's browser.
+Uses your browser's built-in hardware-accelerated video decoder (smooth on Apple Silicon too):
+
+- **MP4 (H.264 / HEVC)** — well supported (`HEVC` shines in Safari on macOS)
+- **MOV / M4V** — great in Safari; codec-dependent in Chrome
+- **WebM (VP8 / VP9 / AV1)** — great in Chrome & Firefox
+- **MKV / AVI** — browsers usually skip these; remux first:
+  ```bash
+  ffmpeg -i input.mkv -c copy output.mp4
+  ```
+
+> **Tip on FPS:** HTML5 `<video>` doesn't expose exact container frame rate. Pick the right FPS manually, or play ~1 second so framebox estimates it automatically via `requestVideoFrameCallback`.
+
+## Self-host on GitHub Pages
+
+No build step, no config. Fork or push the repo, then go to:
+
+**Settings → Pages → Build and deployment → Source:** `Deploy from a branch` → `main` / `/ (root)` → **Save**.
 
 ## Contributing
 
-Issues and pull requests are welcome. Please keep the core zero-dependency and `file://`-compatible (no required bundler or external network calls).
+Issues and PRs are welcome. One ground rule: keep the core zero-dependency and `file://`-compatible (no required bundler, no backend, no external network calls from the app).
 
-## Contact
+## 💬 Say hi
 
-Questions, feedback, or ideas? Feel free to reach out:
+Questions, feedback, or feature ideas?
 
 - Telegram: https://t.me/vasily_ryazanov
 - Email: ryazanov.vasily.ai@gmail.com
