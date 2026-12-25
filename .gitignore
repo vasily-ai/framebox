@@ -1,0 +1,19 @@
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local environment
+.env
+.env.*
+!.env.example
+*.log
+
+# Local test media and exported review reports
+*.mp4
+*.mov
+*.m4v
+*.webm
+*.mkv
+*.avi
+*.review.md
+local-videos/

@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Framebox — Local Video Review &amp; Annotations</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <rect x="7" y="8" width="8" height="6" rx="1" stroke="#ff6b4a" stroke-dasharray="2.5 1.5" />
+          </svg>
+        </span>
+        <span class="brand-name">framebox</span>
+      </div>
+
+      <div class="file-meta" id="fileMeta" hidden>
+        <span class="meta-name" id="metaName" title=""></span>
+        <span class="meta-pill" id="metaRes"></span>
+        <span class="meta-pill" id="metaDur"></span>
+      </div>
+
+      <div class="topbar-actions">
+        <input type="file" id="fileInput" accept="video/*,.mp4,.mov,.webm,.m4v,.mkv" hidden />
+        <button type="button" class="btn btn-secondary" id="openBtn">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          </svg>
+          <span data-i18n="openVideo">Открыть видео</span>
+        </button>
+        <button type="button" class="btn btn-ghost btn-lang" id="langBtn" title="Switch language">RU / EN</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="player-column">
+        <div class="stage" id="stage">
+          <video id="video" playsinline preload="metadata"></video>
+
+          <div class="overlay" id="overlay" aria-label="Video region annotation overlay">
+            <div class="box-layer" id="boxLayer"></div>
+          </div>
+
+          <div class="empty-state" id="emptyState">
+            <div class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6">
+                <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
+                <polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none" />
+              </svg>
+            </div>
+            <h1 class="empty-title" data-i18n="dropTitle">Перетащите видео сюда</h1>
+            <p class="empty-sub" data-i18n="dropSub">MP4, MOV, WebM, M4V — всё работает локально в браузере, ничего никуда не загружается.</p>
+            <button type="button" class="btn btn-primary btn-lg" id="openBtnEmpty">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 16V4m0 0-4 4m4-4 4 4M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" />
+              </svg>
+              <span data-i18n="chooseFile">Выбрать файл</span>
+            </button>
+          </div>
+
+          <div class="drop-banner" id="dropBanner" hidden>
+            <span data-i18n="releaseToOpen">Отпустите файл, чтобы открыть</span>
+          </div>
+
+          <div class="draw-hint" id="drawHint" hidden>
+            <span data-i18n="drawHint">Потяните мышью на кадре, чтобы выделить область</span>
+          </div>
+
+          <div class="codec-error" id="codecError" hidden>
+            <p id="codecErrorText"></p>
+            <button type="button" class="btn btn-secondary btn-sm" id="dismissErrorBtn" data-i18n="close">Закрыть</button>
+          </div>
+        </div>
+
+        <div class="controls-panel">
+          <div class="timeline-wrap">
+            <div class="timeline" id="timeline" role="slider" tabindex="0" aria-label="Seek timeline" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="timeline-track">
+                <div class="timeline-buffered" id="timelineBuffered"></div>
+                <div class="timeline-progress" id="timelineProgress"></div>
+                <div class="timeline-handle" id="timelineHandle"></div>
+              </div>
+              <div class="timeline-markers" id="timelineMarkers"></div>
+              <div class="timeline-tooltip" id="timelineTooltip" hidden></div>
+            </div>
+          </div>
+
+          <div class="controls-row transport-row">
+            <div class="transport-group">
+              <button type="button" class="btn btn-primary btn-play" id="playBtn" disabled>
+                <svg id="playIcon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                  <polygon points="6,4 20,12 6,20" />
+                </svg>
+                <svg id="pauseIcon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" hidden>
+                  <rect x="6" y="4" width="4.5" height="16" rx="1" />
+                  <rect x="13.5" y="4" width="4.5" height="16" rx="1" />
+                </svg>
+                <span id="playLabel" data-i18n="play">Пуск</span>
+              </button>
+
+              <div class="step-group" role="group" aria-label="Frame stepping">
+                <button type="button" class="btn btn-secondary btn-step" id="stepBack10Btn" disabled>−10</button>
+                <button type="button" class="btn btn-secondary btn-step" id="stepBack1Btn" disabled>
+                  <span aria-hidden="true">‹</span>
+                  <span data-i18n="prevFrame">−1 кадр</span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-step" id="stepFwd1Btn" disabled>
+                  <span data-i18n="nextFrame">+1 кадр</span>
+                  <span aria-hidden="true">›</span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-step" id="stepFwd10Btn" disabled>+10</button>
+              </div>
+            </div>
+
+            <div class="time-readout">
+              <span class="time-current" id="timeCurrent">00:00.000</span>
+              <span class="time-sep">/</span>
+              <span class="time-total" id="timeTotal">00:00.000</span>
+              <span class="frame-counter" id="frameCounter">0 / 0</span>
+            </div>
+
+            <div class="fps-group">
+              <label for="fpsSelect" class="inline-label">FPS</label>
+              <select id="fpsSelect" class="select-input" aria-label="Frames per second">
+                <option value="23.976">23.976</option>
+                <option value="24">24</option>
+                <option value="25">25</option>
+                <option value="29.97">29.97</option>
+                <option value="30" selected>30</option>
+                <option value="50">50</option>
+                <option value="60">60</option>
+              </select>
+              <button type="button" class="btn btn-ghost btn-xs" id="autoFpsBtn" hidden></button>
+            </div>
+          </div>
+
+          <div class="controls-row utility-row">
+            <div class="region-tools">
+              <button type="button" class="btn btn-tool" id="drawBoxBtn" disabled>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="4" y="4" width="16" height="16" rx="1.5" stroke-dasharray="3.5 2" />
+                </svg>
+                <span data-i18n="drawBox">Выделить область</span>
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" id="clearBoxBtn" disabled data-i18n="clearBox">Сбросить область</button>
+              <button type="button" class="btn btn-ghost btn-sm is-on" id="toggleOverlaysBtn" disabled>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z" />
+                  <circle cx="12" cy="12" r="2.8" />
+                </svg>
+                <span data-i18n="showBoxes">Показывать рамки</span>
+              </button>
+            </div>
+
+            <div class="playback-tuning">
+              <div class="volume-control">
+                <button type="button" class="btn btn-ghost btn-icon" id="muteBtn" disabled aria-label="Toggle mute">
+                  <svg id="volOnIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="4,9 9,9 14,5 14,19 9,15 4,15" fill="currentColor" stroke="none" />
+                    <path d="M17.5 8.5a5 5 0 0 1 0 7M20 6a8.5 8.5 0 0 1 0 12" />
+                  </svg>
+                  <svg id="volOffIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" hidden>
+                    <polygon points="4,9 9,9 14,5 14,19 9,15 4,15" fill="currentColor" stroke="none" />
+                    <path d="m17 9 5 6m0-6-5 6" />
+                  </svg>
+                </button>
+                <input type="range" id="volumeRange" min="0" max="1" step="0.01" value="1" disabled aria-label="Volume" />
+                <span class="mini-value" id="volumeValue">100%</span>
+              </div>
+
+              <div class="speed-control">
+                <span class="inline-label" data-i18n="speed">Скорость</span>
+                <div class="speed-presets" id="speedPresets">
+                  <button type="button" class="chip-btn" data-speed="0.5" disabled>0.5×</button>
+                  <button type="button" class="chip-btn is-active" data-speed="1" disabled>1×</button>
+                  <button type="button" class="chip-btn" data-speed="1.5" disabled>1.5×</button>
+                  <button type="button" class="chip-btn" data-speed="2" disabled>2×</button>
+                  <button type="button" class="chip-btn" data-speed="2.5" disabled>2.5×</button>
+                  <button type="button" class="chip-btn" data-speed="3" disabled>3×</button>
+                </div>
+                <input type="range" id="speedRange" min="0.5" max="3" step="0.05" value="1" disabled aria-label="Playback speed" />
+                <span class="mini-value speed-val" id="speedValue">1.00×</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="sidebar-title-wrap">
+            <h2 class="sidebar-title" data-i18n="commentsTitle">Замечания</h2>
+            <span class="count-badge" id="commentCount">0</span>
+          </div>
+          <div class="export-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="previewMdBtn" disabled data-i18n="previewMd">Предпросмотр</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="copyMdBtn" disabled data-i18n="copyMd">Копировать .md</button>
+            <button type="button" class="btn btn-primary btn-sm" id="downloadMdBtn" disabled data-i18n="downloadMd">Скачать .md</button>
+          </div>
+        </div>
+
+        <section class="composer" aria-label="Add or edit comment">
+          <div class="composer-top">
+            <div class="anchor-info">
+              <span class="anchor-pill" id="anchorPill">00:00.000</span>
+              <button type="button" class="btn btn-ghost btn-xs" id="pinAnchorBtn" disabled data-i18n="pinFrame">Закрепить кадр</button>
+              <button type="button" class="btn btn-ghost btn-xs" id="syncAnchorBtn" disabled data-i18n="useCurrent">Взять текущий</button>
+            </div>
+            <span class="editing-pill" id="editingPill" hidden data-i18n="editing">Редактирование</span>
+          </div>
+
+          <div class="draft-region" id="draftRegion" hidden>
+            <span class="region-dot" aria-hidden="true"></span>
+            <span class="draft-region-text" id="draftRegionText"></span>
+            <button type="button" class="btn btn-ghost btn-xs" id="removeDraftRegionBtn" data-i18n="remove">Убрать</button>
+          </div>
+
+          <div class="quick-tags" id="quickTags"></div>
+
+          <textarea
+            id="commentInput"
+            rows="3"
+            disabled
+            data-i18n-placeholder="commentPlaceholder"
+            placeholder="Например: Тут футаж кропнутый, мерцание сзади или замени футаж..."
+          ></textarea>
+
+          <div class="composer-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="composerDrawBtn" disabled>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="4" y="4" width="16" height="16" rx="1.5" stroke-dasharray="3 2" />
+              </svg>
+              <span data-i18n="attachBox">Привязать область</span>
+            </button>
+            <div class="composer-submit-group">
+              <button type="button" class="btn btn-ghost btn-sm" id="cancelEditBtn" hidden data-i18n="cancel">Отмена</button>
+              <button type="button" class="btn btn-primary btn-sm" id="saveCommentBtn" disabled title="Shift+Enter / Cmd+Enter" data-i18n="addComment">Добавить</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="list-toolbar">
+          <span class="list-hint" data-i18n="clickToJump">Клик по заметке перематывает на кадр и показывает рамку.</span>
+          <button type="button" class="btn btn-ghost btn-xs btn-danger-ghost" id="clearAllBtn" disabled data-i18n="clearAll">Очистить всё</button>
+        </div>
+
+        <div class="comments-list" id="commentsList">
+          <div class="list-empty" id="listEmpty" data-i18n="noComments">Пока нет замечаний. Поставьте паузу, при желании выделите область и напишите комментарий.</div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="mdModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mdModalTitle">
+      <div class="modal-header">
+        <h3 id="mdModalTitle" data-i18n="mdPreviewTitle">Предпросмотр Markdown-отчёта</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="closeModalBtn" data-i18n="close">Закрыть</button>
+      </div>
+      <div class="modal-options">
+        <label for="coordFormatSelect" class="inline-label" data-i18n="coordFormat">Формат координат:</label>
+        <select id="coordFormatSelect" class="select-input">
+          <option value="all" selected data-i18n="fmtAll">0–1 + % + px</option>
+          <option value="norm" data-i18n="fmtNorm">Только относительные (0–1)</option>
+          <option value="pct" data-i18n="fmtPct">Только проценты (%)</option>
+          <option value="norm_pct" data-i18n="fmtNormPct">0–1 и проценты (%)</option>
+        </select>
+      </div>
+      <textarea id="mdPreviewText" class="md-preview" readonly></textarea>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="modalCopyBtn" data-i18n="copyMd">Копировать .md</button>
+        <button type="button" class="btn btn-primary" id="modalDownloadBtn" data-i18n="downloadMd">Скачать .md</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
